@@ -430,13 +430,14 @@ export default function CreativeCenterPage() {
                           <div style={{ marginTop: 2 }}>
                             <b>Kata:</b> {bp.actualWordCount} / {bp.targetWordCount} ·{' '}
                             {bp.targetFunctionalPages > 0 && <><b>Halaman Fungsional:</b> {bp.actualFunctionalPages} / {bp.targetFunctionalPages} · </>}
+                            <b>Section:</b> {bp.sectionsCompleted ?? 0} / {bp.totalSections ?? 49} ·{' '}
                             <b>Bab:</b> {bp.chaptersCompleted} selesai / {bp.chaptersInProgress} berjalan / {bp.totalChapters} total
                           </div>
                           <div style={{ marginTop: 2, color: 'var(--muted)' }}>
                             Research: {bp.researchStatus} · Editorial: {bp.editorialStatus} · Ilustrasi: {bp.illustrationStatus} · Translasi: {bp.translationStatus}
                           </div>
                           <div style={{ marginTop: 2 }}>
-                            <b>Quality Status:</b> {bp.qualityStatus} · <b>Commercial Readiness:</b> {bp.estimatedCommercialReadiness}
+                            <b>Quality Status:</b> {bp.qualityStatus} · <b>Founder:</b> {bp.founderApproved ? 'APPROVED' : 'PENDING'} · <b>Publish:</b> {bp.publicationApproved ? 'APPROVED' : 'PENDING'} · <b>Readiness:</b> {bp.estimatedCommercialReadiness}
                           </div>
                           <div style={{ marginTop: 2, color: 'var(--muted)' }}>
                             <b>Model AI:</b> {Array.isArray(bp.modelsUsed) && bp.modelsUsed.length > 0 ? bp.modelsUsed.join(', ') : 'Belum ada eksekusi AI'}
