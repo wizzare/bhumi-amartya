@@ -1,0 +1,51 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { useFounderUsers } from '@/hooks/useFounderData';
+import { useBroadcastHistory } from '@/hooks/useCommunications';
+import { formatDateTime } from '@/lib/analytics';
+
+const PREMIUM_PLANS = new Set(['Google Play Paid','Penjaga Inti','Penjaga Alfa','Founder']);
+const FREE_PLANS = new Set(['Free','Expired Grant','Expired Paid']);
+
+export function BroadcastPage(){
+  const founder=useFounderUsers();
+  const comm=useBroadcastHistory();
+  const [audience,setAudience]=useState('all');
+  const [title,setTitle]=useState('');
+  const [content,setContent]=useState('');
+  const targetUsers=useMemo(()=>founder.users.filter((u)=>{
+    if(audience==='all') return true;
+    if(audience==='premium') return PREMIUM_PLANS.has(u.plan);
+    if(audience==='trial') return u.plan==='Trial';
+    if(audience==='free') return FREE_PLANS.has(u.plan);
+    return false;
+  }),[founder.users,audience]);
+  const latest=comm.broadcasts[0];
+
+  return <div className="page">
+    <div className="page-heading"><div><h1>Broadcast</h1><p>Draft, audience preview, recipient count, dan riwayat broadcast. Send massal masih dikunci.</p></div><button className="btn" onClick={()=>void comm.refresh()}>Refresh History</button></div>
+    {(founder.error||comm.error)&&<div className="error-box" style={{marginBottom:12}}>{founder.error||comm.error}</div>}
+
+    <div className="kpi-grid">
+      <div className="kpi-card"><div className="kpi-label">Current Audience</div><div className="kpi-value">{targetUsers.length}</div><div className="kpi-foot"><span>{audience}</span></div></div>
+      <div className="kpi-card"><div className="kpi-label">Broadcast History</div><div className="kpi-value">{comm.loading?'—':comm.broadcasts.length}</div><div className="kpi-foot"><span>global logs</span></div></div>
+      <div className="kpi-card"><div className="kpi-label">Latest Broadcast</div><div className="kpi-value" style={{fontSize:16}}>{latest?latest.title.slice(0,22):'—'}</div><div className="kpi-foot"><span>{latest?formatDateTime(latest.createdAt):'No history'}</span></div></div>
+    </div>
+
+    <div className="notice" style={{marginBottom:14}}>Audience mengikuti akses saat ini: Premium hanya Paid + Inti/Alfa aktif + Founder. Free mencakup Free serta grant/paid access yang sudah selesai. Unknown Legacy tidak otomatis dianggap Premium.</div>
+
+    <div className="grid-2">
+      <section className="panel"><div className="panel-head"><div><div className="panel-title">Compose Draft</div><span className="panel-subtitle">Tidak menulis ke Firestore sampai safeguard server-side selesai.</span></div><span className="source-badge warn">DRAFT ONLY</span></div><div className="panel-body">
+        <div className="toolbar"><select className="select" value={audience} onChange={e=>setAudience(e.target.value)}><option value="all">All real users</option><option value="premium">Premium access aktif</option><option value="trial">Trial aktif</option><option value="free">Free / expired access</option></select><span className="pill green">{targetUsers.length} recipients</span></div>
+        <input className="search" style={{maxWidth:'none',width:'100%',marginBottom:10}} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Judul broadcast"/>
+        <textarea value={content} onChange={e=>setContent(e.target.value)} placeholder="Isi broadcast" style={{width:'100%',minHeight:170,border:'1px solid var(--line)',borderRadius:8,padding:11,fontSize:11,resize:'vertical'}}/>
+        <div className="toolbar" style={{justifyContent:'flex-end',marginTop:10,marginBottom:0}}><button className="btn" onClick={()=>{setTitle('');setContent('')}}>Clear</button><button className="btn primary" disabled title="Mass send belum diaktifkan">Send Broadcast</button></div>
+        <div className="notice" style={{marginTop:12}}>Mass-send tetap dikunci sampai recipient resolution, idempotency, Founder verification, dan error reporting server-side selesai.</div>
+      </div></section>
+      <section className="panel"><div className="panel-head"><div><div className="panel-title">Preview</div><span className="panel-subtitle">Apa yang akan dibaca user</span></div></div><div className="panel-body"><div className="notice"><b>Audience:</b> {audience} · {targetUsers.length} user</div><h3 style={{fontFamily:'Georgia,serif',fontWeight:500}}>{title||'Judul broadcast'}</h3><div style={{fontSize:11,lineHeight:1.7,whiteSpace:'pre-wrap',minHeight:110}}>{content||'Isi pesan akan muncul di sini.'}</div></div></section>
+    </div>
+
+    <section className="panel"><div className="panel-head"><div><div className="panel-title">Broadcast History</div><span className="panel-subtitle">Global broadcast documents, newest first.</span></div><span className="source-badge">broadcasts</span></div><div className="table-wrap"><table><thead><tr><th>Created</th><th>Title</th><th>Audience</th><th>Status</th><th>Stats</th></tr></thead><tbody>{comm.broadcasts.slice(0,100).map(b=><tr key={b.id}><td>{formatDateTime(b.createdAt)}</td><td><b>{b.title}</b><br/><span style={{color:'#87948c'}}>{b.content.slice(0,90)}</span></td><td>{b.targetGroups.join(', ')||'—'}</td><td>{b.status}</td><td className="mono">{Object.keys(b.stats).length?JSON.stringify(b.stats):'—'}</td></tr>)}</tbody></table></div>{!comm.loading&&!comm.broadcasts.length&&<div className="empty">Belum ada broadcast history yang terbaca.</div>}</section>
+  </div>;
+}
